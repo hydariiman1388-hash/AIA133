@@ -1,17 +1,20 @@
 ﻿
 package com.aia133.assistant
 
-import android.app.Activity
-import android.os.Bundle
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.*
-import android.graphics.Color
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -19,22 +22,34 @@ import java.util.Locale
 
 class MainActivity : Activity() {
 
-    private val serverUrl =
-        "http://192.168.42.25:8765/chat"
+    private val serverUrl = "http://192.168.42.25:8765/chat"
+
+    private val bgColor = Color.rgb(5, 9, 18)
+    private val panelColor = Color.rgb(13, 21, 35)
+    private val blue = Color.rgb(0, 174, 255)
+    private val cyan = Color.rgb(0, 225, 255)
+    private val white = Color.rgb(235, 245, 255)
+    private val muted = Color.rgb(125, 150, 180)
 
     private lateinit var conversation: LinearLayout
     private lateinit var input: EditText
     private lateinit var scroll: ScrollView
-    private lateinit var sendButton: Button
+    private lateinit var sendButton: TextView
+    private lateinit var statusText: TextView
     private lateinit var tts: TextToSpeech
 
     private var ttsReady = false
+    private var busy = false
 
     private val micPermissionCode = 101
     private val speechRequestCode = 102
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        window.statusBarColor = bgColor
+        window.navigationBarColor = bgColor
+        window.decorView.systemUiVisibility = 0
 
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
@@ -48,29 +63,143 @@ class MainActivity : Activity() {
         createInterface()
     }
 
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    private fun rounded(
+        color: Int,
+        radius: Int,
+        strokeColor: Int = Color.TRANSPARENT,
+        strokeWidth: Int = 0
+    ): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+            if (strokeWidth > 0) {
+                setStroke(dp(strokeWidth), strokeColor)
+            }
+        }
+    }
+
     private fun createInterface() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18, 20, 18, 18)
-            setBackgroundColor(Color.rgb(245, 247, 250))
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setBackgroundColor(bgColor)
+        }
+
+        // HEADER
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(10), dp(4), dp(16))
+        }
+
+        val logo = TextView(this).apply {
+            text = "A"
+            textSize = 25f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(blue, Color.rgb(20, 65, 150))
+            ).apply {
+                cornerRadius = dp(16).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(54), dp(54))
+        }
+
+        val titleBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
         }
 
         val title = TextView(this).apply {
             text = "AIA133"
-            textSize = 27f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(25, 45, 75))
-            setPadding(8, 12, 8, 18)
+            textSize = 23f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(white)
         }
 
-        root.addView(title)
+        val subtitle = TextView(this).apply {
+            text = "SMART AI ASSISTANT"
+            textSize = 10f
+            letterSpacing = 0.16f
+            setTextColor(blue)
+        }
 
-        scroll = ScrollView(this)
+        titleBox.addView(title)
+        titleBox.addView(subtitle)
+
+        header.addView(logo)
+        header.addView(titleBox)
+
+        val statusBox = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            background = rounded(panelColor, 20, blue, 1)
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+        }
+
+        val dot = TextView(this).apply {
+            text = "●"
+            textSize = 10f
+            setTextColor(Color.rgb(40, 220, 150))
+        }
+
+        statusText = TextView(this).apply {
+            text = "آماده"
+            textSize = 11f
+            setTextColor(white)
+            setPadding(dp(5), 0, 0, 0)
+        }
+
+        statusBox.addView(dot)
+        statusBox.addView(statusText)
+
+        header.addView(
+            statusBox,
+            LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+            ).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                marginStart = dp(8)
+            }
+        )
+
+        root.addView(header)
+
+        // DIVIDER
+
+        val divider = View(this).apply {
+            setBackgroundColor(Color.rgb(20, 75, 115))
+        }
+
+        root.addView(
+            divider,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(1)
+            )
+        )
+
+        // CHAT AREA
+
+        scroll = ScrollView(this).apply {
+            isFillViewport = true
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
 
         conversation = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(8, 12, 8, 12)
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(4), dp(18), dp(4), dp(18))
         }
 
         scroll.addView(conversation)
@@ -78,65 +207,175 @@ class MainActivity : Activity() {
         root.addView(
             scroll,
             LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
                 0,
                 1f
             )
         )
 
+        // INPUT AREA
+
+        val inputPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(panelColor, 22, Color.rgb(25, 75, 115), 1)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+        }
+
         input = EditText(this).apply {
-            hint = "پیامت را بنویس..."
-            textSize = 16f
-            setSingleLine(false)
+            hint = "پیامت را اینجا بنویس..."
+            textSize = 15f
+            setTextColor(white)
+            setHintTextColor(muted)
+            gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
+            textDirection = View.TEXT_DIRECTION_RTL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            background = null
+            minLines = 1
+            maxLines = 4
+            setPadding(dp(8), dp(8), dp(8), dp(8))
         }
 
-        root.addView(input)
+        inputPanel.addView(
+            input,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
 
-        val buttons = LinearLayout(this).apply {
+        val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
 
-        val micButton = Button(this).apply {
-            text = "🎤 میکروفون"
+        val micButton = TextView(this).apply {
+            text = "🎙"
+            textSize = 21f
+            gravity = Gravity.CENTER
+            setTextColor(cyan)
+            background = rounded(Color.rgb(15, 35, 55), 14, blue, 1)
             setOnClickListener {
                 startVoiceInput()
             }
         }
 
-        sendButton = Button(this).apply {
-            text = "ارسال"
+        actions.addView(
+            micButton,
+            LinearLayout.LayoutParams(dp(52), dp(48)).apply {
+                marginEnd = dp(8)
+            }
+        )
+
+        sendButton = TextView(this).apply {
+            text = "ارسال  ➤"
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(
+                    Color.rgb(0, 115, 210),
+                    Color.rgb(0, 195, 255)
+                )
+            ).apply {
+                cornerRadius = dp(14).toFloat()
+            }
+
             setOnClickListener {
                 sendMessage()
             }
         }
 
-        buttons.addView(
-            micButton,
-            LinearLayout.LayoutParams(0, -2, 1f)
-        )
-
-        buttons.addView(
+        actions.addView(
             sendButton,
-            LinearLayout.LayoutParams(0, -2, 1f)
+            LinearLayout.LayoutParams(
+                0,
+                dp(48),
+                1f
+            )
         )
 
-        root.addView(buttons)
+        inputPanel.addView(actions)
+
+        root.addView(
+            inputPanel,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        val footer = TextView(this).apply {
+            text = "AIA133  •  FUTURE INTELLIGENCE"
+            textSize = 9f
+            letterSpacing = 0.12f
+            gravity = Gravity.CENTER
+            setTextColor(muted)
+            setPadding(0, dp(12), 0, dp(3))
+        }
+
+        root.addView(footer)
 
         setContentView(root)
 
-        addMessage("AIA133: سلام! من آماده‌ام. چطور می‌توانم کمک کنم؟")
+        addMessage(
+            "سلام! من AIA133 هستم. چطور می‌توانم کمکت کنم؟",
+            false
+        )
     }
 
-    private fun addMessage(message: String) {
+    private fun addMessage(message: String, fromUser: Boolean) {
 
-        val textView = TextView(this).apply {
-            text = message
-            textSize = 16f
-            setTextColor(Color.BLACK)
-            setPadding(12, 12, 12, 12)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = if (fromUser) Gravity.START else Gravity.END
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
 
-        conversation.addView(textView)
+        val bubble = TextView(this).apply {
+            text = message
+            textSize = 15f
+            setTextColor(white)
+            gravity = Gravity.RIGHT
+            textDirection = View.TEXT_DIRECTION_RTL
+            setPadding(dp(15), dp(12), dp(15), dp(12))
+            maxWidth = dp(290)
+
+            background = if (fromUser) {
+                rounded(
+                    Color.rgb(12, 48, 78),
+                    18,
+                    blue,
+                    1
+                )
+            } else {
+                rounded(
+                    Color.rgb(17, 27, 43),
+                    18,
+                    Color.rgb(25, 85, 125),
+                    1
+                )
+            }
+        }
+
+        row.addView(
+            bubble,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        conversation.addView(
+            row,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = dp(12)
+            }
+        )
 
         scroll.post {
             scroll.fullScroll(View.FOCUS_DOWN)
@@ -145,27 +384,31 @@ class MainActivity : Activity() {
 
     private fun sendMessage() {
 
+        if (busy) return
+
         val message = input.text.toString().trim()
 
         if (message.isEmpty()) return
 
         input.text.clear()
 
-        addMessage("شما: $message")
+        addMessage(message, true)
 
+        busy = true
         sendButton.isEnabled = false
+        sendButton.alpha = 0.55f
+        statusText.text = "در حال پاسخ..."
 
-        addMessage("AIA133: در حال دریافت پاسخ...")
+        addMessage("در حال دریافت پاسخ...", false)
 
         Thread {
 
-            var answer = ""
+            var answer: String
 
             try {
 
-                val url = URL(serverUrl)
                 val connection =
-                    url.openConnection() as HttpURLConnection
+                    (URL(serverUrl).openConnection() as HttpURLConnection)
 
                 connection.requestMethod = "POST"
                 connection.connectTimeout = 15000
@@ -181,42 +424,56 @@ class MainActivity : Activity() {
                 json.put("message", message)
 
                 connection.outputStream.use {
-                    it.write(json.toString().toByteArray(Charsets.UTF_8))
+                    it.write(
+                        json.toString().toByteArray(Charsets.UTF_8)
+                    )
                 }
 
-                val status = connection.responseCode
+                val code = connection.responseCode
 
-                val responseStream =
-                    if (status in 200..299) {
-                        connection.inputStream
-                    } else {
-                        connection.errorStream
-                    }
+                val stream = if (code in 200..299) {
+                    connection.inputStream
+                } else {
+                    connection.errorStream
+                }
 
-                val response = responseStream.bufferedReader(
+                val response = stream?.bufferedReader(
                     Charsets.UTF_8
-                ).use {
+                )?.use {
                     it.readText()
-                }
+                } ?: ""
+
+                connection.disconnect()
 
                 val result = JSONObject(response)
 
                 answer = result.optString(
                     "reply",
-                    result.optString("error", "پاسخی دریافت نشد.")
+                    result.optString(
+                        "error",
+                        "پاسخی دریافت نشد."
+                    )
                 )
 
-                connection.disconnect()
+                if (code !in 200..299 && answer.isBlank()) {
+                    answer = "خطای ارتباط با سرور: $code"
+                }
 
             } catch (e: Exception) {
 
-                answer = "خطا در اتصال به سرور: ${e.message}"
+                answer = "ارتباط با سرور برقرار نشد. لطفاً اتصال شبکه را بررسی کن."
 
             }
 
             runOnUiThread {
 
-                addMessage("AIA133: $answer")
+                if (conversation.childCount > 0) {
+                    conversation.removeViewAt(
+                        conversation.childCount - 1
+                    )
+                }
+
+                addMessage(answer, false)
 
                 if (ttsReady) {
                     tts.speak(
@@ -227,7 +484,10 @@ class MainActivity : Activity() {
                     )
                 }
 
+                busy = false
                 sendButton.isEnabled = true
+                sendButton.alpha = 1f
+                statusText.text = "آماده"
             }
 
         }.start()
@@ -278,8 +538,10 @@ class MainActivity : Activity() {
 
         } catch (e: Exception) {
 
-            addMessage("AIA133: سرویس تشخیص صدا در دسترس نیست.")
-
+            addMessage(
+                "سرویس تشخیص صدا در دسترس نیست.",
+                false
+            )
         }
     }
 
@@ -301,7 +563,10 @@ class MainActivity : Activity() {
             ) {
                 launchSpeechRecognizer()
             } else {
-                addMessage("AIA133: اجازه استفاده از میکروفون داده نشد.")
+                addMessage(
+                    "برای استفاده از میکروفون باید اجازه دسترسی بدهی.",
+                    false
+                )
             }
         }
     }
@@ -340,4 +605,3 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 }
-
