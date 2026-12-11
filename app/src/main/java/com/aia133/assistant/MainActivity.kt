@@ -430,7 +430,7 @@ class MainActivity : Activity() {
 
         Thread {
 
-            val answer: String
+            var answer: String
 
             try {
 
