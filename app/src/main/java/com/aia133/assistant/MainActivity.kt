@@ -22,7 +22,9 @@ import java.util.Locale
 
 class MainActivity : Activity() {
 
-    private val serverUrl = "http://192.168.42.25:8765/chat"
+    // آدرس جدید سرور
+    private val serverUrl =
+        "http://192.168.42.144:8765/chat"
 
     private val bgColor = Color.rgb(5, 9, 18)
     private val panelColor = Color.rgb(13, 21, 35)
@@ -75,6 +77,7 @@ class MainActivity : Activity() {
         return GradientDrawable().apply {
             setColor(color)
             cornerRadius = dp(radius).toFloat()
+
             if (strokeWidth > 0) {
                 setStroke(dp(strokeWidth), strokeColor)
             }
@@ -104,13 +107,18 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
+
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(blue, Color.rgb(20, 65, 150))
             ).apply {
                 cornerRadius = dp(16).toFloat()
             }
-            layoutParams = LinearLayout.LayoutParams(dp(54), dp(54))
+
+            layoutParams = LinearLayout.LayoutParams(
+                dp(54),
+                dp(54)
+            )
         }
 
         val titleBox = LinearLayout(this).apply {
@@ -217,7 +225,12 @@ class MainActivity : Activity() {
 
         val inputPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(panelColor, 22, Color.rgb(25, 75, 115), 1)
+            background = rounded(
+                panelColor,
+                22,
+                Color.rgb(25, 75, 115),
+                1
+            )
             setPadding(dp(10), dp(10), dp(10), dp(10))
         }
 
@@ -253,7 +266,13 @@ class MainActivity : Activity() {
             textSize = 21f
             gravity = Gravity.CENTER
             setTextColor(cyan)
-            background = rounded(Color.rgb(15, 35, 55), 14, blue, 1)
+            background = rounded(
+                Color.rgb(15, 35, 55),
+                14,
+                blue,
+                1
+            )
+
             setOnClickListener {
                 startVoiceInput()
             }
@@ -272,6 +291,7 @@ class MainActivity : Activity() {
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
+
             background = GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(
@@ -325,11 +345,18 @@ class MainActivity : Activity() {
         )
     }
 
-    private fun addMessage(message: String, fromUser: Boolean) {
+    private fun addMessage(
+        message: String,
+        fromUser: Boolean
+    ) {
 
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = if (fromUser) Gravity.START else Gravity.END
+            gravity = if (fromUser) {
+                Gravity.START
+            } else {
+                Gravity.END
+            }
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
 
@@ -403,12 +430,13 @@ class MainActivity : Activity() {
 
         Thread {
 
-            var answer: String
+            val answer: String
 
             try {
 
                 val connection =
-                    (URL(serverUrl).openConnection() as HttpURLConnection)
+                    URL(serverUrl).openConnection()
+                        as HttpURLConnection
 
                 connection.requestMethod = "POST"
                 connection.connectTimeout = 15000
@@ -455,13 +483,10 @@ class MainActivity : Activity() {
                     )
                 )
 
-                if (code !in 200..299 && answer.isBlank()) {
-                    answer = "خطای ارتباط با سرور: $code"
-                }
-
             } catch (e: Exception) {
 
-                answer = "ارتباط با سرور برقرار نشد. لطفاً اتصال شبکه را بررسی کن."
+                answer =
+                    "ارتباط با سرور برقرار نشد. لطفاً اتصال شبکه را بررسی کن."
 
             }
 
